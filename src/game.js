@@ -126,6 +126,8 @@ function restore(){
   const state=getJSON('round',null);
   if(!state||![0,1,2].includes(state.level)||!Number.isInteger(state.seed))return false;
   const g=P.start(P.make(state.level,state.seed)),n=g.board.n;
+  if(state.status==='lost'){game=g;return true}
+  if(state.status==='won'){game=P.start(P.make((state.level+1)%3,174+state.level));return true}
   if(state.status!=='play')return false;
   try{
     for(let a=0;a<3;a++){

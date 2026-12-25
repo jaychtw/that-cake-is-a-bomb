@@ -11,8 +11,9 @@ function Bakery(canvas,select,turn) {
   const wrap=x=>Math.atan2(Math.sin(x),Math.cos(x));
   const angle=.325,distance=17.5,center=1.55;
   const reduced=matchMedia('(prefers-reduced-motion: reduce)');
+  canvas.addEventListener('webglcontextrestored',()=>{dirty=true});
   let width,height,spacing,shiftY,xHome,model,hog,board,game,sl,rot=0,goal=0,drag=null;
-  let bite=null,scan=null,animTime=0,last=0,marks=[],faces=[],highlight;
+  let bite=null,scan=null,animTime=0,last=0,dirty=true,marks=[],faces=[],highlight;
   const radii=[1.32,2.12,2.92],base=t=>.28+(2-t)*1.06;
   camera.position.set(0,center+distance*Math.sin(angle),distance*Math.cos(angle));
   camera.lookAt(0,center,0);
@@ -72,6 +73,7 @@ function Bakery(canvas,select,turn) {
     piece.visible=false;scene.add(piece);bits.push(piece);
   }
   function resize(){
+    dirty=true;
     width=canvas.clientWidth;height=canvas.clientHeight;
     if(!height||!width)return;
     const narrow=width/height<=1.14;
@@ -95,7 +97,7 @@ function Bakery(canvas,select,turn) {
   function contact(e){
     if(!drag||drag.id!==e.pointerId)return;
     if(Math.abs(e.clientX-drag.x)>6||Math.abs(e.clientY-drag.y)>8)drag.moved=true;
-    if(drag.moved)rot=goal=drag.start+(e.clientX-drag.x)*spacing/height*.56;
+    if(drag.moved){dirty=true;rot=goal=drag.start+(e.clientX-drag.x)*spacing/height*.56;}
   }
   canvas.onpointerdown=e=>{
     if(e.button!==0||drag||bite||scan||game?.status!=='play')return;
@@ -155,12 +157,14 @@ function Bakery(canvas,select,turn) {
     model.slices[t][i].add(g);
   }
   function choose(t,i){
+    dirty=true;
     drag=null;sl=[t,i];
     goal=rot+wrap(-i*tau/board.n-rot);
     if(reduced.matches)rot=goal;
     outline();
   }
   function flagUpdate(){
+    dirty=true;
     marks.forEach(m=>free(m.g));marks=[];
     game.flags.forEach((i,t)=>{
       if(i!==-1)marks.push({t,i,g:marker(game.scans[t]||game.status!=='play')});
@@ -168,6 +172,7 @@ function Bakery(canvas,select,turn) {
     outline();
   }
   function changeHog(id){
+    dirty=true;
     if(hog)free(hog.group);
     hog=makeHog(T,id);scene.add(hog.group);
   }
@@ -191,8 +196,9 @@ function Bakery(canvas,select,turn) {
     scan={t,i,start:animTime,duration:reduced.matches?.25:1.52,done};
   }
   function frame(now){
-    const dt=Math.min(.065,(now-last)/1000);last=now;
-    if(!model||!hog){requestAnimationFrame(frame);return}
+    const dt=Math.min(reduced.matches?.25:.10,(now-last)/1000);last=now;
+    if(!model||!hog||(!dirty&&!bite&&!scan&&(reduced.matches||document.querySelector("dialog").open))){requestAnimationFrame(frame);return}
+    dirty=false;
     if(!drag)rot+=(goal-rot)*(1-Math.exp(-dt*14));
     if(Math.abs(goal-rot)<.0005)rot=goal;
     model.group.rotation.y=rot;animTime+=dt;
@@ -250,14 +256,15 @@ function Bakery(canvas,select,turn) {
         });
         if(b.bomb)surprise=1;else chew=1-ease((u-.9)/.1);
       }
-      if(u>=1){bite=null;b.done()}
+      if(u>=1){bite=null;dirty=true;b.done()}
     }
-    if(scan&&scanU>=1){const f=scan.done;scan=null;f()}
+    if(scan&&scanU>=1){const f=scan.done;scan=null;dirty=true;f()}
     if(game.status==='lost')surprise=1;
     if(game.status==='won'){joy=1;y+=Math.abs(Math.sin(time*6))*.21}
     hog.group.rotation.set(pitch,yaw,0,'YXZ');hog.group.scale.setScalar(scale);
     hog.group.position.set(x,y,z);hog.pose(time,reach,chew,surprise,joy);
     foot.position.set(x,.005,z);foot.material.opacity=.88*(1-reach);
+    if(!bite&&!scan&&Math.abs(goal-rot)>.001)dirty=true;
     renderer.render(scene,camera);
     requestAnimationFrame(frame);
   }

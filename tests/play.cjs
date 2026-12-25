@@ -36,6 +36,13 @@ const fs = require('node:fs');
      }
    }
    await start('index.html');await layout('kitchen');
+   if(process.env.CAKE_PREVIEW==='1'){
+     await page.setViewportSize({width:390,height:844});await layout('mobile');
+     await page.setViewportSize({width:1200,height:710});
+     await click('#levels');await click('[data-do="level-2"]');await layout('chocolate');
+     await click('#player');await layout('cast');
+     return;
+   }
    await page.mouse.click(640,360);
    console.log('picked',await page.locator('#selection').textContent());
    await page.mouse.move(614,338);await page.mouse.down();
@@ -62,7 +69,7 @@ const fs = require('node:fs');
    await pick(1,5);await click('#eat');await click('[data-do="do-restart"]');
    assert.equal(await page.locator('#count b').textContent(),'0 / 15');
    await page.setViewportSize({width:844,height:390});await layout('wide');
-   await page.setViewportSize({width:1120,height:700});
+   await page.setViewportSize({width:850,height:510});
    for(let level=0;level<3;level++){
      const solution=await page.evaluate(l=>CakePuzzle.make(l,173+l).bombs,level);
      if(level>0)await layout('cake'+level);

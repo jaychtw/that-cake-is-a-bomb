@@ -175,3 +175,7 @@ dialog[data-view="map"]{width:min(96vw,46em)}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 
 #commands #scan.low{background:linear-gradient(#f3fcff,#b3d4e6)}
+
+@media(max-aspect-ratio: 65/100) {
+ #game:before{background-size:auto 111%;background-position:48% bottom}
+}
