@@ -30,9 +30,16 @@ const fs = require('node:fs');
        return list.map(s=>{const r=rect(s);return [s,...[r.x,r.y,r.right,r.bottom].map(Math.round)]});
      });
      console.log(name,JSON.stringify(info));
+     if(name==='tablet'){
+       const boxes=Object.fromEntries(info.map(([s,...r])=>[s,r]));
+       assert(boxes['#progress'][1]>boxes['#quick'][3]);
+       assert(boxes['#levels'][1]>boxes.h1[3]);
+       assert(boxes['#turn'][1]>boxes['#notes'][3]);
+     }
+     if(name==='compact')assert(info[3][3]<info[5][1]);
      if(shot){
-       const data=await page.screenshot({path:name+'.jpg',type:'jpeg',quality:79});
-       if(process.env.CAKE_FRAMES==='1')for(const chunk of data.toString('base64').match(/.{1,5500}/g))console.log('FRAME-'+name+' '+chunk);
+       await page.screenshot({path:name+'.jpg',type:'jpeg',quality:79});
+
      }
    }
    await start('index.html');await layout('kitchen');
@@ -65,7 +72,9 @@ const fs = require('node:fs');
      await layout('bitten');
      const frames=await page.evaluate(()=>window.captures);
      console.log('bite frames',frames.length);
-     if(process.env.CAKE_FRAMES==='1')for(let j of [3,5,7,10])if(frames[j])for(const chunk of frames[j].match(/.{1,5500}/g))console.log('FRAME-dive'+j+' '+chunk);
+     assert.ok(frames.length>=4);
+     for(let j of [3,5,7,10])if(frames[j])fs.writeFileSync('dive'+j+'.jpg',Buffer.from(frames[j],'base64'));
+     assert.equal(await page.locator('#count b').textContent(),'1 / 15');
      return;
    }
    await page.mouse.click(640,360);
@@ -107,9 +116,18 @@ const fs = require('node:fs');
      console.log('solved',level);
      if(level<2)await click('dialog .primary');
    }
-   await start('That-Cake-is-a-Bomb.html');await click('#notes');await layout('map');
+   await start('That-Cake-is-a-Bomb.html');
+   await page.evaluate(()=>localStorage.removeItem('cake.v1.round'));
+   await page.reload();await page.waitForSelector('#loading',{state:'hidden'});
+   await click('#notes');await layout('map');
    await click('[data-do="slice-1-4"]');await click('#eat');await wait();
    assert.equal(await page.locator('#count b').textContent(),'1 / 15');
+   // Deliberately trust one wrong flag to check the risk of taking a shortcut.
+   for(const [a,b] of [[0,4],[1,5],[2,2]]){await pick(a,b);await click('#flag')}
+   await pick(0,4);await click('#feast');await click('[data-do="do-feast"]');
+   await page.waitForSelector('[data-do="do-restart"]',{timeout:30000});
+   await click('[data-do="do-restart"]');
+   assert.equal(await page.locator('#count b').textContent(),'0 / 15');
    assert.deepEqual(errors,[]);
    console.log('All interaction checks passed');
  }finally{await browser.close()}

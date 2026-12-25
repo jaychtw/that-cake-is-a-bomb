@@ -17,9 +17,8 @@ jobs:
         with:
           persist-credentials: false
       - run: node tests/puzzle.cjs
-      - run: node bundle.cjs
+      - run: node bundle.cjs && git diff --exit-code --stat -- That-Cake-is-a-Bomb.html
       - run: npm install --no-save --ignore-scripts --no-audit --no-fund playwright-core@1.57.0
       - run: node tests/play.cjs
         env:
           CAKE_PREVIEW: ${{ matrix.preview }}
-          CAKE_FRAMES: '1'

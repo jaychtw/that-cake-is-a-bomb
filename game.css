@@ -198,7 +198,11 @@ dialog[data-view="map"]{width:min(96vw,46em)}
  :lang(zh-TW) #notes #list{font-size:clamp(12px,1.68rem,18px);line-height:1.36}
 }
 @media(max-aspect-ratio:114/100) and (min-aspect-ratio:70/100){
- #aim{top:31%}#stats{top:15%}#notes,#notes.long{bottom:15.6%}
+ :root{--unit:1.075dvh}
+ #aim{top:31%}#stats{top:16.2%}#notes,#notes.long{bottom:16.1%}
+ #quick{top:9.7%}
+ #notes.long #list{font-size:1.39rem}
+ :lang(zh-TW) #notes.long #list{font-size:1.42rem}
 }
 @media(min-aspect-ratio:114/100) and (max-height:540px){#aim{font-size:1.31rem}}
 @media(min-aspect-ratio:23/10){#aim{left:calc(50% + 68dvh)}}
