@@ -85,6 +85,7 @@ function decorate(){
   a11y('#options',L('Settings','設定'));
   a11y('#prev',L('Previous slice (←)','前一塊（←）'));
   a11y('#next',L('Next slice (→)','下一塊（→）'));
+  $('#aim').innerHTML=icon('bomb')+L('One bomb per tier!','每層一顆炸彈！');
   $('#levels b').textContent=L('Level ','第 ')+(game.board.level+1)+L('',' 關');
   $('#levels span').textContent=title(game.board.level);
   $('#levels').title=L('Choose a cake','選擇蛋糕');
@@ -100,6 +101,7 @@ function decorate(){
 }
 function update(){
   const gone=game.eaten[t][i],marked=game.flags[t]===i;
+  $('#aim').hidden=busy||game.bites>0||game.flags.some(v=>v>=0);
   $('#count b').textContent=game.bites+' / '+total();
   $('#meter').style.width=100*game.bites/total()+'%';
   $('#power b').textContent='× '+P.stars(game);
@@ -127,7 +129,7 @@ function restore(){
   if(!state||![0,1,2].includes(state.level)||!Number.isInteger(state.seed))return false;
   const g=P.start(P.make(state.level,state.seed)),n=g.board.n;
   if(state.status==='lost'){game=g;return true}
-  if(state.status==='won'){game=P.start(P.make((state.level+1)%3,174+state.level));return true}
+  if(state.status==='won'){game=P.start(P.make((state.level+1)%3,173+(state.level+1)%3));return true}
   if(state.status!=='play')return false;
   try{
     for(let a=0;a<3;a++){

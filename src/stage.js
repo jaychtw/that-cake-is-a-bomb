@@ -79,7 +79,7 @@ function Bakery(canvas,select,turn) {
     const narrow=width/height<=1.14;
     spacing=narrow?Math.max(9.45*height/width,11.95):Math.max(7.11,11.88*height/width);
     const shiftX=narrow?.407:.498;
-    shiftY=narrow?.433:.468;
+    shiftY=narrow?(width/height<.65?.464:.433):.468;
     xHome=narrow?4.16:Math.min(4.83,spacing*width/height*.348);
     renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1.9,Math.sqrt(3200000/(height*width))));
     renderer.setSize(width,height,false);

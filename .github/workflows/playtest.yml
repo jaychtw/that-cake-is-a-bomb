@@ -1,19 +1,25 @@
-name: Prepare the Traditional Chinese typeface
+name: Check cake puzzles and browser controls
 on:
   push:
     branches: [game/that-cake-is-a-bomb]
 permissions:
   contents: read
 jobs:
-  font:
+  game:
+    strategy:
+      fail-fast: false
+      matrix:
+        preview: ['1', '0']
     runs-on: ubuntu-latest
-    timeout-minutes: 4
+    timeout-minutes: 8
     steps:
       - uses: actions/checkout@v5
         with:
           persist-credentials: false
-      - run: python3 -m pip install fonttools brotli
-      - run: python3 tools/font.py
-      - name: Inspect the subset
-        run: |
-          base64 -w 5500 vendor/KitchenTC.woff2 | sed 's/^/FONT-TC /'
+      - run: node tests/puzzle.cjs
+      - run: node bundle.cjs
+      - run: npm install --no-save --ignore-scripts --no-audit --no-fund playwright-core@1.57.0
+      - run: node tests/play.cjs
+        env:
+          CAKE_PREVIEW: ${{ matrix.preview }}
+          CAKE_FRAMES: '1'

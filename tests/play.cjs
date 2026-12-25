@@ -37,17 +37,44 @@ const fs = require('node:fs');
    }
    await start('index.html');await layout('kitchen');
    if(process.env.CAKE_PREVIEW==='1'){
-     await page.setViewportSize({width:390,height:844});await layout('mobile');
+     await click('#lang');
+     await page.setViewportSize({width:390,height:844});
+     await page.evaluate(()=>document.fonts.ready);
+     await layout('mobile');
+     await page.setViewportSize({width:1280,height:720});await layout('chinese');
+     await click('#lang');
      await page.setViewportSize({width:1200,height:710});
      await click('#levels');await click('[data-do="level-2"]');await layout('chocolate');
-     await click('#player');await layout('cast');
+     await click('#player');await layout('cast');await click('#close');
+     await page.setViewportSize({width:768,height:1024});await layout('tablet');
+     await page.setViewportSize({width:850,height:510});await layout('compact');
+     await click('#levels');await click('[data-do="level-0"]');
+     await page.emulateMedia({reducedMotion:'no-preference'});
+     await page.evaluate(()=>{
+       window.captures=[];
+       const target=document.querySelector('#scene');
+       const old=window.requestAnimationFrame;
+       let start=false;
+       window.requestAnimationFrame=fn=>old.call(window,t=>{
+         fn(t);
+         if(document.querySelector('#next').disabled)start=true;
+         if(start&&window.captures.length<24)window.captures.push(target.toDataURL('image/jpeg',.84).split(',')[1]);
+       });
+     });
+     await click('#eat');await page.waitForSelector('#next:enabled');
+     await layout('bitten');
+     const frames=await page.evaluate(()=>window.captures);
+     console.log('bite frames',frames.length);
+     if(process.env.CAKE_FRAMES==='1')for(let j of [3,5,7,10])if(frames[j])for(const chunk of frames[j].match(/.{1,5500}/g))console.log('FRAME-dive'+j+' '+chunk);
      return;
    }
    await page.mouse.click(640,360);
+   assert.match(await page.locator('#selection').textContent(),/Middle · 1/);
    console.log('picked',await page.locator('#selection').textContent());
    await page.mouse.move(614,338);await page.mouse.down();
    await page.mouse.move(858,340,{steps:5});await page.mouse.up();
    console.log('rotated',await page.locator('#selection').textContent());
+   assert.notEqual(await page.locator('#selection small').textContent(),'Middle · 1');
    await click('#player');await layout('roster');await click('[data-do="hog-4"]');
    await click('#lang');assert.equal(await page.locator('html').getAttribute('lang'),'zh-TW');
    await click('#help');await key('Escape');await click('#options');await click('#mute');await click('#close');
