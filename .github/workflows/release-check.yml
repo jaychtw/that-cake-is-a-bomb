@@ -1,0 +1,16 @@
+name: Prepare cake release
+on:
+  push:
+    branches: [release/cake-assets]
+permissions:
+  contents: read
+jobs:
+  cake:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - run: npm install --no-save --ignore-scripts --no-audit --no-fund playwright-core@1.57.0
+      - run: node tools/cover.cjs
