@@ -13,4 +13,4 @@ jobs:
         with:
           persist-credentials: false
       - run: npm install --no-save --ignore-scripts --no-audit --no-fund playwright-core@1.57.0
-      - run: node tools/cover.cjs
+      - run: node tools/live.cjs
