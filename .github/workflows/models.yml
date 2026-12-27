@@ -1,0 +1,30 @@
+name: Check the groundhog models
+on:
+  push:
+    branches: [game/groundhog-models]
+permissions:
+  contents: read
+jobs:
+  review:
+    runs-on: ubuntu-latest
+    timeout-minutes: 9
+    strategy:
+      fail-fast: false
+      matrix:
+        check: [models, gameplay, motion]
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+          fetch-depth: 12
+      - run: node tests/puzzle.cjs
+      - run: node bundle.cjs && git diff --exit-code --stat -- That-Cake-is-a-Bomb.html
+      - run: npm install --no-save --ignore-scripts --no-audit --no-fund playwright-core@1.57.0
+      - if: matrix.check == 'models'
+        run: node tests/models.cjs
+        env:
+          REVIEW_MODELS: '1'
+      - if: matrix.check != 'models'
+        run: node tests/play.cjs
+        env:
+          CAKE_PREVIEW: ${{ matrix.check == 'motion' && '1' || '0' }}
