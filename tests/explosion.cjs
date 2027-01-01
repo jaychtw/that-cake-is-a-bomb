@@ -1,6 +1,6 @@
-// Run from the project root with Chrome and playwright-core after node bundle.cjs.
+// Production-only validation in a fresh Chrome session.
 const {chromium}=require('playwright-core');
-const {pathToFileURL}=require('node:url');
+const fs=require('node:fs');
 const assert=require('node:assert/strict');
 
 // Sample rendered pixels in the browser so a short impact is observable even on
@@ -48,8 +48,19 @@ function observeImpact(){
     const page=await browser.newPage({viewport:{width:1200,height:720},locale:'en-US',hasTouch:true,reducedMotion:'no-preference'});
     const errors=[];
     page.on('pageerror',e=>errors.push(e.message));
-    page.setDefaultTimeout(35000);
-    await page.goto(pathToFileURL('That-Cake-is-a-Bomb.html').href);
+    page.setDefaultTimeout(70000);
+    const url='https://jollychubbystudio.com/that-cake-is-a-bomb/';
+    const received=new Map();
+    page.on('response',r=>received.set(r.url(),r));
+    const res=await page.goto(url);
+    assert.equal(res.status(),200);
+    for(const path of ['src/blast.js','src/stage.js','game.css']){
+      const asset=received.get(url+path+'?v=ecc62b69b024');
+      assert(asset,'Game must load approved '+path);
+      assert.equal(asset.status(),200);
+      assert((await asset.body()).equals(fs.readFileSync(path)),path+' differs from release');
+      console.log('Matched approved asset',asset.url());
+    }
     await page.waitForSelector('#loading',{state:'hidden'});
     const bombs=await page.evaluate(()=>CakePuzzle.make(0,173).bombs);
     const pick=async(t,i)=>{
@@ -103,7 +114,12 @@ function observeImpact(){
     await page.tap('#lang');
     await pick(1,bombs[1]);
     await hit({reduced:true});
+    await page.evaluate(observeImpact);
+    await page.tap('#eat');
+    await page.waitForFunction(()=>document.querySelector('#count b').textContent==='1 / 15');
+    assert.deepEqual(await page.evaluate(()=>window.stopImpactCheck()),[]);
     assert.deepEqual(errors,[]);
+    console.log('Live safe bites, all three tiers, incorrect Feast, Retry, and reduced motion in Traditional Chinese passed.');
     console.log('Explosion checks passed');
   }finally{await browser.close()}
 })().catch(error=>{console.error(error);process.exitCode=1});
