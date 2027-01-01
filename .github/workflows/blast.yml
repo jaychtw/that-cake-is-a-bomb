@@ -1,0 +1,22 @@
+name: Check cartoon bomb impacts
+on:
+  push:
+    branches: [game/bomb-burst]
+permissions:
+  contents: read
+jobs:
+  check:
+    strategy:
+      fail-fast: false
+      matrix:
+        test: [explosion, preview-blast, play]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - run: node tests/puzzle.cjs
+      - run: node bundle.cjs && git diff --exit-code --stat -- That-Cake-is-a-Bomb.html
+      - run: npm install --ignore-scripts --no-audit --no-fund --no-save playwright-core@1.57.0 @ffmpeg-installer/linux-x64@4.1.0
+      - run: node tests/${{ matrix.test }}.cjs
